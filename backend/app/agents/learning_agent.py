@@ -1,5 +1,5 @@
 from langchain_core.messages import HumanMessage, SystemMessage
-from app.agents.profile_agent import get_llm, strip_thinking_tags
+from app.agents.profile_agent import get_llm, strip_thinking_tags, extract_json
 from app.models.schemas import LearningRoadmap, LearningWeek, LearningResource
 import json
 
@@ -88,18 +88,8 @@ IMPORTANT: Include specific learning resources (free courses, documentation link
             HumanMessage(content=input_text),
         ])
 
-        content = response.content
-        if isinstance(content, list):
-            content = content[0].get("text", "") if isinstance(content[0], dict) else str(content[0])
-
-        cleaned = content.strip()
-        if cleaned.startswith("```"):
-            cleaned = cleaned.split("\n", 1)[1]
-        if cleaned.endswith("```"):
-            cleaned = cleaned[:-3]
-        cleaned = cleaned.strip()
-
-        data = json.loads(cleaned)
+        content = strip_thinking_tags(response.content)
+        data = extract_json(content)
 
         weeks = []
         total_hours = 0

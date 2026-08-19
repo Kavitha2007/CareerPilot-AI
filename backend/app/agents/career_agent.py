@@ -1,5 +1,5 @@
 from langchain_core.messages import HumanMessage, SystemMessage
-from app.agents.profile_agent import get_llm, strip_thinking_tags
+from app.agents.profile_agent import get_llm, strip_thinking_tags, extract_json
 from app.models.schemas import CareerRecommendation, CareerGuideline
 import json
 
@@ -77,15 +77,7 @@ IMPORTANT: For each career recommendation, provide detailed career_guidelines wi
         ])
 
         content = strip_thinking_tags(response.content)
-
-        cleaned = content.strip()
-        if cleaned.startswith("```"):
-            cleaned = cleaned.split("\n", 1)[1]
-        if cleaned.endswith("```"):
-            cleaned = cleaned[:-3]
-        cleaned = cleaned.strip()
-
-        data = json.loads(cleaned)
+        data = extract_json(content)
         recs = []
         recommended_found = False
 

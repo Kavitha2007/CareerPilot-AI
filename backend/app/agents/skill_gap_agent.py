@@ -1,5 +1,5 @@
 from langchain_core.messages import HumanMessage, SystemMessage
-from app.agents.profile_agent import get_llm, strip_thinking_tags
+from app.agents.profile_agent import get_llm, strip_thinking_tags, extract_json
 from app.models.schemas import SkillAnalysis, SkillGapItem, SkillToAcquire
 from app.utils.helpers import clamp, calculate_readiness_score
 import json
@@ -88,15 +88,7 @@ IMPORTANT: Provide detailed skills_to_acquire entries for every skill gap identi
         ])
 
         content = strip_thinking_tags(response.content)
-
-        cleaned = content.strip()
-        if cleaned.startswith("```"):
-            cleaned = cleaned.split("\n", 1)[1]
-        if cleaned.endswith("```"):
-            cleaned = cleaned[:-3]
-        cleaned = cleaned.strip()
-
-        analysis_data = json.loads(cleaned)
+        analysis_data = extract_json(content)
 
         gaps = []
         for g in analysis_data.get("skill_gaps", []):

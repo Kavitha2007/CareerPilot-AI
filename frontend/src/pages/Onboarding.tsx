@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { SkillLevel, QuizQuestion, SkillQuizResult } from '../types'
 import { analyzeStudent, uploadResume, generateQuiz } from '../services/api'
+import { saveQuizResults } from '../utils/quizScores'
 import LoadingAgents from '../components/LoadingAgents'
 import QuizAssessment from '../components/QuizAssessment'
 import { useAuth } from '../context/AuthContext'
@@ -136,6 +137,8 @@ export default function Onboarding() {
   const handleQuizComplete = (results: SkillQuizResult[], skillLevels: { name: string; level: number }[]) => {
     setQuizResults(results)
     setForm((prev) => ({ ...prev, skills: skillLevels }))
+    saveQuizResults(results)
+    window.dispatchEvent(new Event('quiz-scores-updated'))
   }
 
   const validateStep = (): boolean => {

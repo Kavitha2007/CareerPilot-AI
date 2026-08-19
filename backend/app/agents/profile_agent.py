@@ -22,6 +22,82 @@ def strip_thinking_tags(content):
     return content.strip()
 
 
+def extract_json(content):
+    content = strip_thinking_tags(content)
+
+    cleaned = content.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.split("\n", 1)[1]
+    if cleaned.endswith("```"):
+        cleaned = cleaned[:-3]
+    cleaned = cleaned.strip()
+
+    try:
+        return json.loads(cleaned)
+    except (json.JSONDecodeError, ValueError):
+        pass
+
+    start = cleaned.find("{")
+    if start == -1:
+        raise ValueError("No JSON found in response")
+
+    depth = 0
+    in_string = False
+    escape_next = False
+    best_end = -1
+    for i in range(start, len(cleaned)):
+        c = cleaned[i]
+        if escape_next:
+            escape_next = False
+            continue
+        if c == '\\' and in_string:
+            escape_next = True
+            continue
+        if c == '"':
+            in_string = not in_string
+            continue
+        if in_string:
+            continue
+        if c in "{[":
+            depth += 1
+        elif c in "}]":
+            depth -= 1
+            if depth == 0:
+                best_end = i
+                break
+
+    if best_end > 0:
+        candidate = cleaned[start:best_end + 1]
+        try:
+            return json.loads(candidate)
+        except (json.JSONDecodeError, ValueError):
+            pass
+
+    truncated = cleaned[start:]
+    if in_string:
+        truncated = truncated + '"'
+
+    truncated = re.sub(r',\s*([}\]])', r'\1', truncated)
+    truncated = re.sub(r',\s*$', '', truncated)
+
+    depth = 0
+    for c in truncated:
+        if c == '"':
+            continue
+        if c in "{[": depth += 1
+        elif c in "}]": depth -= 1
+    while depth > 0:
+        truncated += "}"
+        depth -= 1
+
+    try:
+        return json.loads(truncated)
+    except (json.JSONDecodeError, ValueError):
+        pass
+
+    raise ValueError("Failed to parse JSON from LLM response")
+
+
 PROFILE_SYSTEM_PROMPT = """You are an expert student profile analysis specialist. Your job is to thoroughly analyze ALL information provided by the student, INCLUDING their resume content. Extract every detail possible from the resume to build the most accurate and comprehensive profile.
 
 CRITICAL: When resume content is provided, you MUST extract and include:
@@ -89,15 +165,7 @@ Career Goal: {student_input.get('career_goal', 'Unknown')}{resume_section}"""
         ])
 
         content = strip_thinking_tags(response.content)
-
-        cleaned = content.strip()
-        if cleaned.startswith("```"):
-            cleaned = cleaned.split("\n", 1)[1]
-        if cleaned.endswith("```"):
-            cleaned = cleaned[:-3]
-        cleaned = cleaned.strip()
-
-        profile_data = json.loads(cleaned)
+        profile_data = extract_json(content)
 
         skills = []
         for s in profile_data.get("skills", student_input.get("skills", [])):

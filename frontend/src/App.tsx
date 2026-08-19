@@ -9,6 +9,7 @@ import Profile from './pages/Profile'
 import Skills from './pages/Skills'
 import Careers from './pages/Careers'
 import Roadmap from './pages/Roadmap'
+import Assessment from './pages/Assessment'
 import { ReactNode } from 'react'
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/skills" element={<ProtectedRoute><Skills /></ProtectedRoute>} />
         <Route path="/careers" element={<ProtectedRoute><Careers /></ProtectedRoute>} />
+        <Route path="/assessment" element={<ProtectedRoute><Assessment /></ProtectedRoute>} />
         <Route path="/roadmap" element={<ProtectedRoute><Roadmap /></ProtectedRoute>} />
       </Routes>
     </AuthProvider>

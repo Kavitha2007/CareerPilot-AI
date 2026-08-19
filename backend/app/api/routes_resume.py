@@ -1,7 +1,7 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException
 import pdfplumber
 from langchain_core.messages import HumanMessage, SystemMessage
-from app.agents.profile_agent import get_llm
+from app.agents.profile_agent import get_llm, strip_thinking_tags, extract_json
 from app.models.schemas import ResumeParseResult
 import io
 import json
@@ -92,18 +92,8 @@ async def upload_resume(file: UploadFile = File(...)):
             HumanMessage(content=f"Parse this resume:\n\n{text[:4000]}"),
         ])
 
-        resp_content = response.content
-        if isinstance(resp_content, list):
-            resp_content = resp_content[0].get("text", "") if isinstance(resp_content[0], dict) else str(resp_content[0])
-
-        cleaned = resp_content.strip()
-        if cleaned.startswith("```"):
-            cleaned = cleaned.split("\n", 1)[1]
-        if cleaned.endswith("```"):
-            cleaned = cleaned[:-3]
-        cleaned = cleaned.strip()
-
-        parsed = json.loads(cleaned)
+        resp_content = strip_thinking_tags(response.content)
+        parsed = extract_json(resp_content)
 
         return {
             "resume_text": text,
